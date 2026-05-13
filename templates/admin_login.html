@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JAN-Match – 管理者ログイン</title>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,.10);
+      padding: 36px 40px;
+      width: 340px;
+    }
+    .card h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    input[type="password"] {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color .15s;
+    }
+    input[type="password"]:focus { border-color: #3b82f6; }
+    .btn {
+      display: block;
+      width: 100%;
+      height: 42px;
+      margin-top: 18px;
+      background: #1e3a5f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: #2d5282; }
+    .error {
+      margin-top: 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      text-align: center;
+    }
+    .back {
+      display: block;
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #6b7280;
+      text-decoration: none;
+    }
+    .back:hover { color: #1e3a5f; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>JAN-Match <span style="font-size:.75rem;font-weight:400;opacity:.6">管理者ログイン</span></h1>
+    <form method="post" action="/admin/login">
+      <label for="password">パスワード</label>
+      <input type="password" id="password" name="password" autofocus autocomplete="current-password">
+      <button type="submit" class="btn">ログイン</button>
+      {% if error %}
+      <div class="error">{{ error }}</div>
+      {% endif %}
+    </form>
+    <a class="back" href="/">← 商品一覧に戻る</a>
+  </div>
+</body>
+</html>

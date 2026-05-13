@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JAN-Match – 管理パネル</title>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      color: #1a202c;
+      font-size: 14px;
+    }
+    header {
+      background: #1e3a5f;
+      color: white;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 { font-size: 1rem; font-weight: 700; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    .header-link {
+      color: rgba(255,255,255,.8);
+      text-decoration: none;
+      font-size: 0.82rem;
+    }
+    .header-link:hover { color: white; }
+    .section {
+      background: white;
+      margin: 12px 16px;
+      border-radius: 10px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      overflow: hidden;
+    }
+    .section-head {
+      background: #f8fafc;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .section-title { font-size: 0.9rem; font-weight: 700; color: #1e3a5f; }
+    .section-body { padding: 18px 16px; }
+    .badge {
+      font-size: 0.72rem; font-weight: 700;
+      border-radius: 20px; padding: 2px 10px;
+    }
+    .badge-green { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+    .badge-blue  { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-gray  { background: #f3f4f6; color: #6b7280; border: 1px solid #d1d5db; }
+
+    /* ステータスグリッド */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .stat-label { font-size: 0.74rem; color: #6b7280; margin-bottom: 4px; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; color: #1e3a5f; }
+    .stat-value.green { color: #16a34a; }
+
+    /* 更新コントロール */
+    .update-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      height: 42px; padding: 0 24px;
+      border: none; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 700;
+      cursor: pointer; transition: all .15s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-indigo { background: #4f46e5; color: white; }
+    .btn-indigo:hover:not(:disabled) { background: #4338ca; }
+    .btn-red    { background: #dc2626; color: white; }
+    .btn-red:hover:not(:disabled)    { background: #b91c1c; }
+    .schedule-info { font-size: 0.8rem; color: #6b7280; }
+    .progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .progress-bar  { background: #e0e7ff; border-radius: 8px; height: 8px; overflow: hidden; }
+    .progress-fill { background: #4f46e5; height: 100%; border-radius: 8px; transition: width .4s; width: 0; }
+    .progress-text { font-size: 0.8rem; color: #4338ca; font-weight: 600; }
+    .last-run { font-size: 0.78rem; color: #9ca3af; }
+    .msg {
+      padding: 10px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    }
+    .msg-success { background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
+    .msg-error   { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
+
+    /* ログアウトボタン */
+    .btn-logout {
+      height: 32px; padding: 0 14px;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+      color: white; border-radius: 6px;
+      font-size: 0.8rem; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,.25); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>JAN-Match <small style="font-size:.65rem;font-weight:400;opacity:.7">管理パネル</small></h1>
+  <div class="header-right">
+    <a class="header-link" href="/">← 商品一覧</a>
+    <form method="post" action="/admin/logout" style="margin:0">
+      <button type="submit" class="btn-logout">ログアウト</button>
+    </form>
+  </div>
+</header>
+
+<!-- ── DB ステータス ── -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-title">DB ステータス</span>
+    <span class="badge badge-green" id="profitBadge">利益品: --件</span>
+    <span class="badge badge-blue"  id="totalBadge">合計: --件</span>
+    <span class="badge badge-gray"  id="lastUpdBadge">最終更新: --</span>
+  </div>
+  <div class="section-body">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">DB登録数</div>
+        <div class="stat-value" id="statTotal">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">利益商品数</div>
+        <div class="stat-value green" id="statProfit">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">検索キーワード</div>
+        <div class="stat-value" id="statKw">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">次回自動更新</div>
+        <div class="stat-value" style="font-size:1rem;padding-top:4px" id="statNext">--</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── 一括更新 ── -->
+<div class="section">
+  <div class="section-head">
+    <span class="section-title">一括更新</span>
+    <span class="badge badge-gray">毎日 3:00 / 15:00 自動実行</span>
+  </div>
+  <div class="section-body">
+    <div class="update-wrap">
+      <div class="btn-row">
+        <button class="btn btn-indigo" id="updateBtn" onclick="toggleUpdate()">一括更新を開始</button>
+        <span class="schedule-info" id="scheduleInfo"></span>
+      </div>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText">準備中...</div>
+      </div>
+      <div id="updateMsg"></div>
+      <div class="last-run" id="lastRun"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let updateRunning = false;
+  let pollTimer     = null;
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── 初期読み込み ─────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const [prod, kw, sch, st] = await Promise.all([
+        fetch('/api/products?limit=1').then(r => r.json()),
+        fetch('/api/keywords').then(r => r.json()),
+        fetch('/api/update/schedule').then(r => r.json()),
+        fetch('/api/update/status').then(r => r.json()),
+      ]);
+
+      if (prod.stats) {
+        const s = prod.stats;
+        document.getElementById('statTotal').textContent  = s.total ?? '--';
+        document.getElementById('statProfit').textContent = s.profitable ?? '--';
+        document.getElementById('profitBadge').textContent = `利益品: ${s.profitable ?? '--'}件`;
+        document.getElementById('totalBadge').textContent  = `合計: ${s.total ?? '--'}件`;
+        document.getElementById('lastUpdBadge').textContent =
+          s.last_updated ? `最終更新: ${s.last_updated.slice(0,16)}` : '最終更新: --';
+      }
+      if (kw) {
+        const total = (kw.auto_count || 0) + (kw.db_count || 0);
+        document.getElementById('statKw').textContent = total;
+        document.getElementById('scheduleInfo').textContent =
+          `キーワード ${total}件 (固定${kw.auto_count || 0} + 追加${kw.db_count || 0})`;
+      }
+      if (sch) {
+        document.getElementById('statNext').textContent = sch.next_run || '--';
+      }
+      if (st.last_run) {
+        document.getElementById('lastRun').textContent = `前回実行: ${st.last_run}`;
+      }
+      if (st.running) {
+        updateRunning = true;
+        setRunningUI();
+        pollTimer = setInterval(pollStatus, 2000);
+      }
+    } catch(e) {
+      console.error(e);
+    }
+  }
+
+  // ── 更新操作 ─────────────────────────────────────────────
+  function toggleUpdate() {
+    if (updateRunning) {
+      fetch('/api/update/stop', { method: 'POST' });
+    } else {
+      startUpdate();
+    }
+  }
+
+  async function startUpdate() {
+    updateRunning = true;
+    setRunningUI();
+    document.getElementById('updateMsg').innerHTML = '';
+
+    try {
+      const res = await fetch('/api/update', { method: 'POST' });
+      if (!res.ok) {
+        const e = await res.json();
+        throw new Error(e.error || '開始失敗');
+      }
+    } catch(e) {
+      document.getElementById('updateMsg').innerHTML =
+        `<div class="msg msg-error">エラー: ${escHtml(e.message)}</div>`;
+      finishUpdate(null);
+      return;
+    }
+    pollTimer = setInterval(pollStatus, 2000);
+  }
+
+  function setRunningUI() {
+    const btn = document.getElementById('updateBtn');
+    btn.textContent = '停止'; btn.className = 'btn btn-red';
+    document.getElementById('progressWrap').style.display = 'flex';
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('progressText').textContent = '開始中...';
+  }
+
+  async function pollStatus() {
+    try {
+      const st  = await fetch('/api/update/status').then(r => r.json());
+      const pct = st.total > 0 ? Math.round(st.progress / st.total * 100) : 0;
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressText').textContent =
+        `${st.progress} / ${st.total}${st.current_kw ? '  処理中: ' + st.current_kw : ''}`;
+      if (!st.running) {
+        clearInterval(pollTimer); pollTimer = null;
+        document.getElementById('progressFill').style.width = '100%';
+        finishUpdate(st);
+        loadStats();
+      }
+    } catch { /* 無視 */ }
+  }
+
+  function finishUpdate(st) {
+    updateRunning = false;
+    const btn = document.getElementById('updateBtn');
+    btn.textContent = '一括更新を開始'; btn.className = 'btn btn-indigo';
+    if (st) {
+      const msg = st.error
+        ? `<div class="msg msg-error">エラーで停止: ${escHtml(st.error)}</div>`
+        : `<div class="msg msg-success">✓ 更新完了</div>`;
+      document.getElementById('updateMsg').innerHTML = msg;
+      if (st.last_run) {
+        document.getElementById('lastRun').textContent = `前回実行: ${st.last_run}`;
+      }
+    }
+    setTimeout(() => {
+      document.getElementById('progressWrap').style.display = 'none';
+    }, 4000);
+  }
+
+  loadStats();
+</script>
+
+<footer style="margin-top:24px;padding:20px 20px 28px;border-top:1px solid #e5e7eb;background:white;text-align:center;">
+  <div style="font-size:.85rem;font-weight:700;color:#1e3a5f;margin-bottom:8px">JAN-Match（ジャンマッチ）</div>
+  <p style="font-size:.74rem;color:#6b7280;line-height:1.7;max-width:640px;margin:0 auto 8px">
+    本サイトはAmazonアソシエイト・プログラム、楽天アフィリエイト、およびYahoo!ショッピングアフィリエイトに参加しています。<br>
+    掲載の商品リンクを経由してご購入いただいた場合、当サイトに紹介料が発生することがあります。<br>
+    掲載価格は取得時点の情報であり、実際の販売価格・在庫状況と異なる場合があります。
+  </p>
+  <div style="font-size:.72rem;color:#9ca3af">&copy; <span id="footerYear"></span> JAN-Match All Rights Reserved.</div>
+</footer>
+<script>document.getElementById('footerYear').textContent = new Date().getFullYear();</script>
+</body>
+</html>
