@@ -38,6 +38,8 @@ RAKUTEN_APP_ID       = os.getenv("RAKUTEN_APP_ID")
 RAKUTEN_ACCESS_KEY   = os.getenv("RAKUTEN_ACCESS_KEY")
 RAKUTEN_AFFILIATE_ID = os.getenv("RAKUTEN_AFFILIATE_ID", "")
 YAHOO_CLIENT_ID      = os.getenv("YAHOO_CLIENT_ID")
+YAHOO_VC_SID         = os.getenv("YAHOO_VC_SID", "")
+YAHOO_VC_PID         = os.getenv("YAHOO_VC_PID", "")
 AMAZON_ASSOCIATE_ID  = os.getenv("AMAZON_ASSOCIATE_ID", "")
 KEEPA_API_KEY        = os.getenv("KEEPA_API_KEY", "")
 
@@ -107,6 +109,12 @@ def rakuten_aff_url(item_url):
         return item_url
     return (f"https://hb.afl.rakuten.co.jp/hgc/{RAKUTEN_AFFILIATE_ID}/?"
             f"pc={quote(item_url, safe='')}&m={RAKUTEN_AFFILIATE_ID}")
+
+def yahoo_aff_url(item_url):
+    if not YAHOO_VC_SID or not YAHOO_VC_PID or not item_url:
+        return item_url
+    return (f"https://ck.jp.ap.valuecommerce.com/servlet/referral"
+            f"?sid={YAHOO_VC_SID}&pid={YAHOO_VC_PID}&vc_url={quote(item_url, safe='')}")
 
 def amazon_search_url(name, jan=""):
     query = jan if jan else name
@@ -325,7 +333,7 @@ def search_yahoo(keyword, deep=False):
                     all_items.append({
                         "name":  hit.get("name", ""),
                         "price": hit.get("price", 0),
-                        "url":   hit.get("url", ""),
+                        "url":   yahoo_aff_url(hit.get("url", "")),
                         "image": image or None,
                         "jan":   jan,
                     })
